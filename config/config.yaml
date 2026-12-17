@@ -1,0 +1,36 @@
+seed: 42
+
+paths:
+  raw_whatsapp: data/raw/whatsapp
+  processed_dir: data/processed
+  model_out: models/kinyarwanda-tutor-lora
+
+data:
+  ultrachat_repo: masakhane/african-ultrachat
+  val_size: 200
+  primary_train_frac: 0.3
+
+model:
+  base: Qwen/Qwen2.5-3B-Instruct      # fallback: Qwen/Qwen2.5-1.5B-Instruct
+  load_in_4bit: true                  # SPEED + memory: fits a free T4
+
+train:
+  epochs: 3
+  batch_size: 1
+  grad_accum: 8
+  lr: 2.0e-4
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  max_seq_len: 1024
+  early_stopping_patience: 2          # FORGE-G: guard overfitting
+
+eval:
+  test_sample: 100
+  n_seeds: 3                          # HONEST-N: variance
+  max_new_tokens: 300
+
+inference:                            # SPEED: latency the student feels
+  max_new_tokens: 256
+  do_sample: false                    # greedy = faster + deterministic
+  use_cache: true

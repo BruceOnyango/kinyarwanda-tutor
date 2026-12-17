@@ -1,0 +1,20 @@
+# secrets (SAFE-S)
+.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+*.egg-info/
+
+# weights (ship via release / Git LFS)
+models/
+*.safetensors
+*.bin
+
+# data: keep structure, ignore bulky dumps
+data/raw/**
+!data/raw/.gitkeep
+!data/raw/whatsapp/
+data/processed/*.cache
