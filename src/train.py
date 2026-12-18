@@ -1,17 +1,14 @@
 """Fine-tune the base model into the Kinyarwanda tutor with QLoRA (plain Trainer + peft).
 
-Uses transformers.Trainer + peft directly (NOT trl): trl jumped to a 1.x API, but the
-Trainer/peft API is stable. TrainingArguments kwargs are filtered to those the installed
-transformers version supports (transformers 5.x dropped some, e.g. warmup_ratio).
-bitsandbytes 4-bit works on this runtime.
+Uses transformers.Trainer + peft directly (NOT trl). TrainingArguments kwargs are filtered
+to those the installed transformers version supports. Checkpoints to model_out (point it at
+Google Drive on Colab) every save_steps and auto-resumes, so a disconnect costs no progress.
 
-Principles: FORGE-F (seed), FORGE-G (eval + early stop, never test), FORGE-E (config),
-            FORGE-O (run log), SAFE-E (safe load), SPEED (4-bit + grad checkpointing).
-Note: T4 uses fp16 (no bf16). Run on Colab:  python -m src.train
+Principles: FORGE-F/G/E/O, SAFE-E, SPEED.  Note: T4 uses fp16.  Run on Colab: python -m src.train
 """
 
 from __future__ import annotations
-import inspect
+import inspect, os, glob
 import torch
 from datasets import load_dataset
 from transformers import (
@@ -34,12 +31,10 @@ def main(cfg: dict) -> None:
     set_seed(cfg["seed"])
     t, p, m = cfg["train"], cfg["paths"], cfg["model"]
 
-    # --- tokenizer ---
     tok = AutoTokenizer.from_pretrained(m["base"], token=cfg.get("hf_token"))
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
 
-    # --- data: apply chat template -> tokenise ---
     data = load_dataset(
         "json",
         data_files={
@@ -47,6 +42,11 @@ def main(cfg: dict) -> None:
             "validation": f"{p['processed_dir']}/val.jsonl",
         },
     )
+
+    cap = t.get("max_examples") or 0
+    if cap and cap < len(data["train"]):
+        data["train"] = data["train"].shuffle(seed=cfg["seed"]).select(range(cap))
+        print(f"[train] using a {cap}-example subset")
 
     def tokenize(ex):
         text = tok.apply_chat_template(
@@ -57,7 +57,6 @@ def main(cfg: dict) -> None:
 
     data = data.map(tokenize, remove_columns=data["train"].column_names)
 
-    # --- model: 4-bit QLoRA where a GPU is present (SPEED), fp16 for T4 ---
     use_4bit = m.get("load_in_4bit", True) and torch.cuda.is_available()
     quant = (
         BitsAndBytesConfig(
@@ -78,7 +77,7 @@ def main(cfg: dict) -> None:
         trust_remote_code=False,
         token=cfg.get("hf_token"),
     )
-    model.config.use_cache = False  # required with gradient checkpointing
+    model.config.use_cache = False
     if use_4bit:
         model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
     model = get_peft_model(
@@ -102,7 +101,6 @@ def main(cfg: dict) -> None:
     )
     model.print_trainable_parameters()
 
-    # --- training args, filtered to what this transformers version accepts ---
     desired = dict(
         output_dir=p["model_out"],
         seed=cfg["seed"],
@@ -115,15 +113,17 @@ def main(cfg: dict) -> None:
         gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False},
         logging_steps=10,
-        eval_strategy="epoch",
-        save_strategy="epoch",
+        eval_strategy="steps",
+        eval_steps=t["eval_steps"],
+        save_strategy="steps",
+        save_steps=t["save_steps"],
+        save_total_limit=2,
         load_best_model_at_end=True,
         metric_for_best_model="eval_loss",
         greater_is_better=False,
         fp16=True,
         report_to="none",
     )
-
     supported = set(inspect.signature(TrainingArguments.__init__).parameters)
     dropped = [k for k in desired if k not in supported]
     if dropped:
@@ -132,7 +132,6 @@ def main(cfg: dict) -> None:
         )
     args = TrainingArguments(**{k: v for k, v in desired.items() if k in supported})
 
-    # --- train (FORGE-G: eval each epoch + early stop; eval_dataset is val, never test) ---
     trainer = Trainer(
         model=model,
         args=args,
@@ -144,10 +143,15 @@ def main(cfg: dict) -> None:
         ],
     )
 
-    trainer.train()
-    trainer.save_model(p["model_out"])  # saves LoRA adapters
-    tok.save_pretrained(p["model_out"])
+    ckpt = bool(
+        glob.glob(os.path.join(p["model_out"], "checkpoint-*"))
+    )  # resume if a Drive checkpoint exists
+    if ckpt:
+        print(f"[train] resuming from checkpoint in {p['model_out']}")
+    trainer.train(resume_from_checkpoint=ckpt)
 
+    trainer.save_model(p["model_out"])
+    tok.save_pretrained(p["model_out"])
     log_run(
         cfg,
         {
@@ -157,7 +161,7 @@ def main(cfg: dict) -> None:
             ),
         },
         note="lora finetune (plain Trainer)",
-    )  # FORGE-O
+    )
     print(f"[done] saved adapters + tokenizer -> {p['model_out']}")
 
 
