@@ -3,7 +3,8 @@ seed: 42
 paths:
   raw_whatsapp: data/raw/whatsapp
   processed_dir: data/processed
-  model_out: models/kinyarwanda-tutor-lora
+ # model_out: models/kinyarwanda-tutor-lora
+  model_out: /content/drive/MyDrive/kinyarwanda-tutor/model
 
 data:
   ultrachat_repo: masakhane/african-ultrachat
@@ -24,6 +25,8 @@ train:
   lora_dropout: 0.05
   max_seq_len: 1024
   early_stopping_patience: 2          # FORGE-G: guard overfitting
+  eval_steps: 200
+  save_steps: 200
 
 eval:
   test_sample: 100
