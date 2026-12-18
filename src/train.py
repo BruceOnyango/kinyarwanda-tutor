@@ -1,14 +1,17 @@
 """Fine-tune the base model into the Kinyarwanda tutor with QLoRA (plain Trainer + peft).
 
 Uses transformers.Trainer + peft directly (NOT trl): trl jumped to a 1.x API, but the
-Trainer/peft API is stable across versions. bitsandbytes 4-bit works on this runtime.
+Trainer/peft API is stable. TrainingArguments kwargs are filtered to those the installed
+transformers version supports (transformers 5.x dropped some, e.g. warmup_ratio).
+bitsandbytes 4-bit works on this runtime.
 
 Principles: FORGE-F (seed), FORGE-G (eval + early stop, never test), FORGE-E (config),
             FORGE-O (run log), SAFE-E (safe load), SPEED (4-bit + grad checkpointing).
-Note: T4 uses fp16 (it has no bf16). Run on Colab:  python -m src.train
+Note: T4 uses fp16 (no bf16). Run on Colab:  python -m src.train
 """
 
 from __future__ import annotations
+import inspect
 import torch
 from datasets import load_dataset
 from transformers import (
@@ -31,10 +34,12 @@ def main(cfg: dict) -> None:
     set_seed(cfg["seed"])
     t, p, m = cfg["train"], cfg["paths"], cfg["model"]
 
+    # --- tokenizer ---
     tok = AutoTokenizer.from_pretrained(m["base"], token=cfg.get("hf_token"))
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
 
+    # --- data: apply chat template -> tokenise ---
     data = load_dataset(
         "json",
         data_files={
@@ -52,6 +57,7 @@ def main(cfg: dict) -> None:
 
     data = data.map(tokenize, remove_columns=data["train"].column_names)
 
+    # --- model: 4-bit QLoRA where a GPU is present (SPEED), fp16 for T4 ---
     use_4bit = m.get("load_in_4bit", True) and torch.cuda.is_available()
     quant = (
         BitsAndBytesConfig(
@@ -96,7 +102,8 @@ def main(cfg: dict) -> None:
     )
     model.print_trainable_parameters()
 
-    args = TrainingArguments(
+    # --- training args, filtered to what this transformers version accepts ---
+    desired = dict(
         output_dir=p["model_out"],
         seed=cfg["seed"],
         num_train_epochs=t["epochs"],
@@ -117,11 +124,20 @@ def main(cfg: dict) -> None:
         report_to="none",
     )
 
+    supported = set(inspect.signature(TrainingArguments.__init__).parameters)
+    dropped = [k for k in desired if k not in supported]
+    if dropped:
+        print(
+            f"[train] TrainingArguments not supporting {dropped} on this version - skipping them"
+        )
+    args = TrainingArguments(**{k: v for k, v in desired.items() if k in supported})
+
+    # --- train (FORGE-G: eval each epoch + early stop; eval_dataset is val, never test) ---
     trainer = Trainer(
         model=model,
         args=args,
         train_dataset=data["train"],
-        eval_dataset=data["validation"],  # FORGE-G: never test
+        eval_dataset=data["validation"],
         data_collator=DataCollatorForLanguageModeling(tokenizer=tok, mlm=False),
         callbacks=[
             EarlyStoppingCallback(early_stopping_patience=t["early_stopping_patience"])
@@ -131,6 +147,7 @@ def main(cfg: dict) -> None:
     trainer.train()
     trainer.save_model(p["model_out"])  # saves LoRA adapters
     tok.save_pretrained(p["model_out"])
+
     log_run(
         cfg,
         {
@@ -140,7 +157,7 @@ def main(cfg: dict) -> None:
             ),
         },
         note="lora finetune (plain Trainer)",
-    )
+    )  # FORGE-O
     print(f"[done] saved adapters + tokenizer -> {p['model_out']}")
 
 

@@ -18,3 +18,5 @@ data/raw/**
 !data/raw/.gitkeep
 !data/raw/whatsapp/
 data/processed/*.cache
+!data/raw/whatsapp/**
+
