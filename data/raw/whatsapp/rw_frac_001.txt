@@ -1,0 +1,13 @@
+# subject=math; grade=P5; topic=adding fractions
+teacher: Bite bro 😂 harya wavuze ko wifuza ubufasha bwo gusobanukirwa imigabane. Ese uriteguye?
+student: Haha yego mwana. Nkomeje kugorwa n'imigabane, cyane cyane iyo nyiteranya
+teacher: Ntugire impungenge. Reka duhere ku bintu by'ibanze. Umugabane uhagararira igice cy'ikintu cyose. Urugero, uramutse ugabanyije pizza mu dupande tune tungana ugafata kamwe, uba ufite cyimwe cya kane
+student: Sawa, ubwo bivuze ko umubare wo hejuru ugaragaza udupande mfite
+teacher: Ni byo rwose! Umubare wo hejuru witwa umubare w'ibice bifashwe. Umubare wo hasi witwa umubare w'ibice byose ikintu cyagabanyijwemo.
+student: Ndabyumvise. None se nteranya nte iyo ari nka cyimwe cya kane na 2/4
+teacher: Ibyo biroroshye kuko imibare yo hasi ingana. Uteranya imibare yo hejuru ugakomeza iyo hasi. Bityo 1/4 + 2/4 = 3/4.
+student: Bigenda bite se iyo umubare yo hasi itandukanye nka 1/2 + 1/4
+teacher: Ubajije ikibazo cyiza! Shaka umubare wo hasi uhuriyeho. Dushobora guhindura 1/2 ikaba 2/4. Ubu dufite 2/4 + 1/4.
+student: Ohhhh, bivuze ko igisubizo ari 3/4?
+teacher: Ni byo! Ibuka, iyo imibare yo hasi itandukanye, banza uyihindure ingane mbere yo kuyiteranya.
+student: Ibyo birumvikana neza ubu! Urakoze cyane ku bw'irisomo 😂
