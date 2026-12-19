@@ -106,6 +106,8 @@ def main(cfg: dict) -> None:
         seed=cfg["seed"],
         num_train_epochs=t["epochs"],
         per_device_train_batch_size=t["batch_size"],
+        per_device_eval_batch_size=1,  # OOM fix: eval batch had defaulted to 8
+        eval_accumulation_steps=1,  # don't pile eval tensors on the GPU
         gradient_accumulation_steps=t["grad_accum"],
         learning_rate=t["lr"],
         warmup_ratio=0.03,
@@ -124,6 +126,7 @@ def main(cfg: dict) -> None:
         fp16=True,
         report_to="none",
     )
+
     supported = set(inspect.signature(TrainingArguments.__init__).parameters)
     dropped = [k for k in desired if k not in supported]
     if dropped:
