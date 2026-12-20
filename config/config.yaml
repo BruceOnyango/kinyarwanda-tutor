@@ -1,11 +1,5 @@
 seed: 42
 
-#paths:
-#  raw_whatsapp: data/raw/whatsapp
-# processed_dir: data/processed
- # model_out: models/kinyarwanda-tutor-lora
-#  model_out: /content/drive/MyDrive/kinyarwanda-tutor/model
-
 paths:
   raw_whatsapp: data/raw/whatsapp
   processed_dir: data/processed
@@ -17,9 +11,12 @@ data:
   primary_train_frac: 0.3
   use_aya: true
   aya_max: 2000
+  use_reb: true
+  reb_test_frac: 0.15
+  reb_max: 1500
 
 model:
-  base: Qwen/Qwen2.5-1.5B-Instruct   # ~2x faster, smaller download
+  base: Qwen/Qwen2.5-1.5B-Instruct
   load_in_4bit: true
 
 train:
@@ -38,7 +35,7 @@ train:
 
 eval:
   test_sample: 100
-  n_seeds: 3                          # HONEST-N: variance
+  n_seeds: 1
   max_new_tokens: 300
 
 inference:

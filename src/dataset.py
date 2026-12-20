@@ -53,20 +53,30 @@ def main(cfg: dict) -> None:
     set_seed(cfg["seed"])
     proc = Path(cfg["paths"]["processed_dir"])
     records = dedup(_read(proc / "dataset.jsonl"))
+
     primary = [r for r in records if r["source"] == "whatsapp_primary"]
-    secondary = [r for r in records if r["source"] != "whatsapp_primary"]
+    reb = [r for r in records if r["source"] == "reb_localised"]
+    secondary = [
+        r for r in records if r["source"] not in ("whatsapp_primary", "reb_localised")
+    ]
     random.shuffle(primary)
+    random.shuffle(reb)
     random.shuffle(secondary)
 
+    # held-out localised test = a slice of REB + the tiny primary probe
+    n_reb_test = int(cfg["data"].get("reb_test_frac", 0.15) * len(reb))
+    reb_test, reb_train = reb[:n_reb_test], reb[n_reb_test:]
     n_ptrain = int(cfg["data"]["primary_train_frac"] * len(primary))
-    test = primary[n_ptrain:]  # collected chats = in-domain test
-    train = secondary + primary[:n_ptrain]
+
+    test = reb_test + primary[n_ptrain:]
+    train = secondary + reb_train + primary[:n_ptrain]
     random.shuffle(train)
     val, train = train[: cfg["data"]["val_size"]], train[cfg["data"]["val_size"] :]
 
     splits = {"train": train, "val": val, "test": test}
     print(
-        f"  train={len(train)}  val={len(val)}  test={len(test)} (test incl. {len(test)} primary)"
+        f"  train={len(train)}  val={len(val)}  test={len(test)} "
+        f"(reb_test={len(reb_test)}, primary_probe={len(primary[n_ptrain:])})"
     )
     assert_orthogonal(splits)
     for name, recs in splits.items():

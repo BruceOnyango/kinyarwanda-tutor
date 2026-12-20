@@ -171,6 +171,15 @@ def main(cfg: dict, use_ultrachat: bool = True) -> None:
         aya = load_aya(cfg["data"].get("aya_max", 2000))
         print(f"[aya] {len(aya)} conversations")
         records += aya
+    if cfg["data"].get("use_reb"):
+        from src.reb_corpus import load_reb
+
+        reb = load_reb(
+            cfg["paths"].get("raw_reb", "data/raw/reb"),
+            cfg["data"].get("reb_max", 1500),
+        )
+        print(f"[reb] {len(reb)} pairs")
+        records += reb
     records = [cbc_tag(r) for r in records]
     print("[summary]")
     summarize(records)
