@@ -81,14 +81,18 @@ def generate(model, tokenizer, question: str, cfg: dict) -> str:
         msgs, tokenize=False, add_generation_prompt=True
     )
     inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+
     ic = cfg["inference"]
     out = model.generate(
         **inputs,
         max_new_tokens=ic["max_new_tokens"],
         do_sample=ic["do_sample"],
         use_cache=ic["use_cache"],
+        repetition_penalty=ic.get("repetition_penalty", 1.0),
+        no_repeat_ngram_size=ic.get("no_repeat_ngram_size", 0),
         pad_token_id=tokenizer.eos_token_id,
     )
+
     return tokenizer.decode(
         out[0][inputs["input_ids"].shape[1] :], skip_special_tokens=True
     ).strip()

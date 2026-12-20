@@ -39,7 +39,9 @@ eval:
   n_seeds: 3                          # HONEST-N: variance
   max_new_tokens: 300
 
-inference:                            # SPEED: latency the student feels
+inference:
   max_new_tokens: 256
-  do_sample: false                    # greedy = faster + deterministic
+  do_sample: false
   use_cache: true
+  repetition_penalty: 1.3
+  no_repeat_ngram_size: 3
