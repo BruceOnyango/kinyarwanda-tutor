@@ -91,6 +91,42 @@ def load_ultrachat(repo: str, split: str = "train"):
     ]
 
 
+def load_aya(max_examples: int = 2000):
+    """GROUND: human-authored general Kinyarwanda instruction pairs (Aya dataset).
+    Secondary FLUENCY data -> improves coherence/instruction-following, NOT
+    localisation. Enters the train pool only (source != whatsapp_primary).
+    """
+    from datasets import load_dataset  # lazy import: only on Colab/Kaggle
+
+    ds = load_dataset("CohereForAI/aya_dataset", split="train")
+    ds = ds.filter(
+        lambda r: (r.get("language_code") == "kin")
+        or ("inyarwanda" in str(r.get("language", "")).lower())
+    )
+    out = []
+    for i, r in enumerate(ds):
+        inp = (r.get("inputs") or "").strip()
+        tgt = (r.get("targets") or "").strip()
+        if not inp or not tgt:
+            continue
+        out.append(
+            {
+                "conversation_id": f"aya_{i}",
+                "source": "aya_secondary",
+                "subject": None,
+                "grade": None,
+                "topic": None,
+                "messages": [
+                    {"role": "user", "content": inp},
+                    {"role": "assistant", "content": tgt},
+                ],
+            }
+        )
+        if len(out) >= max_examples:
+            break
+    return out
+
+
 # GROUND-U: documented, rule-based CBC tagging (extend from the REB syllabi)
 TOPIC_KEYWORDS = {
     "imigabane": ("math", "fractions"),
@@ -133,6 +169,10 @@ def main(cfg: dict, use_ultrachat: bool = True) -> None:
         auc = load_ultrachat(cfg["data"]["ultrachat_repo"])
         print(f"[african-ultrachat] {len(auc)} conversations")
         records += auc
+    if cfg["data"].get("use_aya"):
+        aya = load_aya(cfg["data"].get("aya_max", 2000))
+        print(f"[aya] {len(aya)} conversations")
+        records += aya
     records = [cbc_tag(r) for r in records]
     print("[summary]")
     summarize(records)
