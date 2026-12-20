@@ -92,16 +92,14 @@ def load_ultrachat(repo: str, split: str = "train"):
 
 
 def load_aya(max_examples: int = 2000):
-    """GROUND: human-authored general Kinyarwanda instruction pairs (Aya dataset).
-    Secondary FLUENCY data -> improves coherence/instruction-following, NOT
-    localisation. Enters the train pool only (source != whatsapp_primary).
+    """GROUND: general Kinyarwanda instruction pairs (Aya Collection, kinyarwanda split).
+    Secondary FLUENCY data -> improves coherence, NOT localisation.
+    Enters the train pool only (source != whatsapp_primary).
     """
     from datasets import load_dataset  # lazy import: only on Colab/Kaggle
 
-    ds = load_dataset("CohereForAI/aya_dataset", split="train")
-    ds = ds.filter(
-        lambda r: (r.get("language_code") == "kin")
-        or ("inyarwanda" in str(r.get("language", "")).lower())
+    ds = load_dataset(
+        "CohereForAI/aya_collection_language_split", "kinyarwanda", split="train"
     )
     out = []
     for i, r in enumerate(ds):
