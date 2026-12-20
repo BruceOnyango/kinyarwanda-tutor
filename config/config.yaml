@@ -14,13 +14,14 @@ data:
   use_reb: true
   reb_test_frac: 0.15
   reb_max: 1500
+  reb_oversample: 4
 
 model:
   base: Qwen/Qwen2.5-1.5B-Instruct
   load_in_4bit: true
 
 train:
-  epochs: 1
+  epochs: 3
   batch_size: 1
   grad_accum: 8
   lr: 2.0e-4

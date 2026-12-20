@@ -67,10 +67,12 @@ def main(cfg: dict) -> None:
     n_reb_test = int(cfg["data"].get("reb_test_frac", 0.15) * len(reb))
     reb_test, reb_train = reb[:n_reb_test], reb[n_reb_test:]
     n_ptrain = int(cfg["data"]["primary_train_frac"] * len(primary))
+    reb_os = cfg["data"].get("reb_oversample", 1)
 
     test = reb_test + primary[n_ptrain:]
-    train = secondary + reb_train + primary[:n_ptrain]
+    train = secondary + reb_train * reb_os + primary[:n_ptrain]
     random.shuffle(train)
+
     val, train = train[: cfg["data"]["val_size"]], train[cfg["data"]["val_size"] :]
 
     splits = {"train": train, "val": val, "test": test}
