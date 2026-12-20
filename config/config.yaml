@@ -17,21 +17,22 @@ data:
   primary_train_frac: 0.3
 
 model:
-  base: Qwen/Qwen2.5-3B-Instruct      # fallback: Qwen/Qwen2.5-1.5B-Instruct
-  load_in_4bit: true                  # SPEED + memory: fits a free T4
+  base: Qwen/Qwen2.5-1.5B-Instruct   # ~2x faster, smaller download
+  load_in_4bit: true
 
 train:
-  epochs: 3
+  epochs: 1
   batch_size: 1
   grad_accum: 8
   lr: 2.0e-4
   lora_r: 16
   lora_alpha: 32
   lora_dropout: 0.05
-  max_seq_len: 1024
-  early_stopping_patience: 2          # FORGE-G: guard overfitting
-  eval_steps: 200
-  save_steps: 200
+  max_seq_len: 512
+  early_stopping_patience: 2
+  eval_steps: 50
+  save_steps: 50
+  max_examples: 1500
 
 eval:
   test_sample: 100
