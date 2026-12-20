@@ -1,0 +1,87 @@
+{
+  "timestamp": "20261220-114334",
+  "git_commit": "7e9b165387f9d86ccabf43f14d0fdbdee0d9bcb2",
+  "git_dirty": true,
+  "config": {
+    "seed": 42,
+    "paths": {
+      "raw_whatsapp": "data/raw/whatsapp",
+      "processed_dir": "data/processed",
+      "model_out": "/kaggle/working/model"
+    },
+    "data": {
+      "ultrachat_repo": "masakhane/african-ultrachat",
+      "val_size": 200,
+      "primary_train_frac": 0.3
+    },
+    "model": {
+      "base": "Qwen/Qwen2.5-1.5B-Instruct",
+      "load_in_4bit": true
+    },
+    "train": {
+      "epochs": 1,
+      "batch_size": 1,
+      "grad_accum": 8,
+      "lr": 0.0002,
+      "lora_r": 16,
+      "lora_alpha": 32,
+      "lora_dropout": 0.05,
+      "max_seq_len": 512,
+      "early_stopping_patience": 2,
+      "eval_steps": 50,
+      "save_steps": 50,
+      "max_examples": 1500
+    },
+    "eval": {
+      "test_sample": 100,
+      "n_seeds": 3,
+      "max_new_tokens": 300
+    },
+    "inference": {
+      "max_new_tokens": 256,
+      "do_sample": false,
+      "use_cache": true,
+      "repetition_penalty": 1.3,
+      "no_repeat_ngram_size": 3
+    }
+  },
+  "metrics": {
+    "overall": [
+      {
+        "system": "constant",
+        "chrf++": 7.94,
+        "chrf++_ci95": [
+          7.94,
+          7.94
+        ],
+        "localization": null
+      },
+      {
+        "system": "zero_shot_base",
+        "chrf++": 15.66,
+        "chrf++_ci95": [
+          15.66,
+          15.66
+        ],
+        "localization": null
+      },
+      {
+        "system": "fine_tuned",
+        "chrf++": 19.63,
+        "chrf++_ci95": [
+          19.63,
+          19.63
+        ],
+        "localization": null
+      }
+    ],
+    "by_subject": {
+      "math": {
+        "constant": 7.94,
+        "zero_shot_base": 15.66,
+        "fine_tuned": 19.63
+      }
+    }
+  },
+  "note": "final test eval"
+}

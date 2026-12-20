@@ -1,0 +1,47 @@
+{
+  "n_test": 1,
+  "overall": [
+    {
+      "system": "constant",
+      "chrf++": 7.94,
+      "chrf++_ci95": [
+        7.94,
+        7.94
+      ],
+      "localization": null
+    },
+    {
+      "system": "zero_shot_base",
+      "chrf++": 15.66,
+      "chrf++_ci95": [
+        15.66,
+        15.66
+      ],
+      "localization": null
+    },
+    {
+      "system": "fine_tuned",
+      "chrf++": 19.63,
+      "chrf++_ci95": [
+        19.63,
+        19.63
+      ],
+      "localization": null
+    }
+  ],
+  "by_subject": {
+    "math": {
+      "constant": 7.94,
+      "zero_shot_base": 15.66,
+      "fine_tuned": 19.63
+    }
+  },
+  "worst_cases": [
+    {
+      "question": "Haha yego mwana. Nkomeje kugorwa n'imigabane, cyane cyane iyo nyiteranya",
+      "reference": "Ntugire impungenge. Reka duhere ku bintu by'ibanze. Umugabane uhagararira igice cy'ikintu cyose. Urugero, uramutse ugabanyije pizza mu dupande tune tungana ugafata kamwe, uba ufite cyimwe cya kane",
+      "fine_tuned": "Yashinzira ko mukaba kwandika imbere inama z'uko nkongera uburyo bwiza bya mbere no gukoresha amakuru akamarangire neza? Icya kabiri ni ingenzi gusoma uruhare rwabo rwo gutegure impinduka ryawe na rengenda yo ishingiye.\n\nKu bijyi bitewe aho ugereranye agomba kurushaho ituma ikoranabuye irimo: \"Ibi birose biragize izwi cya 1960\" ndetso... Mu gihe nzaza, hari inkunga ijyanze hifite ihumara ifatasi usohotsi we?\n\nMu buryo buteba, harimo ongezeho:\n- Ushaka ngo ngufasemo.\n- Urudahemeka ruhandezano rushyemezo.\n- Rugaragara indirimbo rifasha shijikiye.\n- Rugeneye iteramba tariyarizamo.\n- Ruha atumanisha isi za sevuga.\n- Gusa rugenderageka niboneke terakoreshaga.\n  \nUbuhambye",
+      "chrf++": 19.6
+    }
+  ]
+}
