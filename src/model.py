@@ -72,7 +72,8 @@ def _sanitize(text: str, max_chars: int = 2000) -> str:
 
 
 def generate(model, tokenizer, question: str, cfg: dict) -> str:
-    """SPEED: KV-cache on, greedy, bounded new tokens (also deterministic -> FORGE-F)."""
+    """All decoder knobs come from cfg['inference'] (FORGE-E). Sampling params
+    are only passed when do_sample is true; beams only when num_beams > 1."""
     msgs = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": _sanitize(question)},
@@ -83,16 +84,24 @@ def generate(model, tokenizer, question: str, cfg: dict) -> str:
     inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
 
     ic = cfg["inference"]
-    out = model.generate(
-        **inputs,
+    gen_kwargs = dict(
         max_new_tokens=ic["max_new_tokens"],
-        do_sample=ic["do_sample"],
-        use_cache=ic["use_cache"],
+        do_sample=ic.get("do_sample", False),
+        use_cache=ic.get("use_cache", True),
         repetition_penalty=ic.get("repetition_penalty", 1.0),
         no_repeat_ngram_size=ic.get("no_repeat_ngram_size", 0),
         pad_token_id=tokenizer.eos_token_id,
     )
+    if gen_kwargs["do_sample"]:
+        for k in ("temperature", "top_p", "top_k"):
+            if k in ic:
+                gen_kwargs[k] = ic[k]
+    num_beams = ic.get("num_beams", 1)
+    if num_beams and num_beams > 1:
+        gen_kwargs["num_beams"] = num_beams
+        gen_kwargs["early_stopping"] = True
 
+    out = model.generate(**inputs, **gen_kwargs)
     return tokenizer.decode(
         out[0][inputs["input_ids"].shape[1] :], skip_special_tokens=True
     ).strip()
