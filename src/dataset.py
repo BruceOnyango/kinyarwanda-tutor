@@ -70,10 +70,17 @@ def main(cfg: dict) -> None:
     reb_os = cfg["data"].get("reb_oversample", 1)
 
     test = reb_test + primary[n_ptrain:]
-    train = secondary + reb_train * reb_os + primary[:n_ptrain]
+    train = secondary + reb_train + primary[:n_ptrain]
     random.shuffle(train)
 
+    # carve val BEFORE oversampling so a REB copy can't straddle train/val
     val, train = train[: cfg["data"]["val_size"]], train[cfg["data"]["val_size"] :]
+
+    # oversample REB inside train only — duplicates stay within train, no leakage
+    if reb_os > 1:
+        reb_in_train = [r for r in train if r["source"] == "reb_localised"]
+        train += reb_in_train * (reb_os - 1)
+        random.shuffle(train)
 
     splits = {"train": train, "val": val, "test": test}
     print(
